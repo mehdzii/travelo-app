@@ -89,7 +89,7 @@ const BookingPage = () => {
       }).toString();
 
       const response = await fetch(
-        `http://backend.exam.local/api/flights/search?${queryParams}`,
+        `${process.env.REACT_APP_API_URL}/api/flights/search?${queryParams}`,
         {
           method: "GET",
           headers: {
