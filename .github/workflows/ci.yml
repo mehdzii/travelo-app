@@ -9,6 +9,7 @@ on:
 permissions:
   contents: read
   packages: write
+  security-events: write
 
 jobs:
   build-and-push-backend:
@@ -33,6 +34,16 @@ jobs:
             ghcr.io/mehdzii/travelo-backend:latest
             ghcr.io/mehdzii/travelo-backend:${{ github.sha }}
 
+      - name: Run Trivy vulnerability scanner on Backend
+        uses: aquasecurity/trivy-action@master
+        with:
+          image-ref: ghcr.io/mehdzii/travelo-backend:latest
+          format: 'table'
+          exit-code: '0'
+          ignore-unfixed: true
+          vuln-type: 'os,library'
+          severity: 'CRITICAL,HIGH'
+
   build-and-push-frontend:
     runs-on: ubuntu-latest
     steps:
@@ -54,3 +65,13 @@ jobs:
           tags: |
             ghcr.io/mehdzii/travelo-frontend:latest
             ghcr.io/mehdzii/travelo-frontend:${{ github.sha }}
+
+      - name: Run Trivy vulnerability scanner on Frontend
+        uses: aquasecurity/trivy-action@master
+        with:
+          image-ref: ghcr.io/mehdzii/travelo-frontend:latest
+          format: 'table'
+          exit-code: '0'
+          ignore-unfixed: true
+          vuln-type: 'os,library'
+          severity: 'CRITICAL,HIGH'
