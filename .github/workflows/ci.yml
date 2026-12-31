@@ -1,3 +1,32 @@
+name: Travelo CI Pipeline
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+
+permissions:
+  contents: read
+  packages: write
+  security-events: write
+
+jobs:
+  security-checks:
+    name: DevSecOps (Secrets & SCA/SAST)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Run Gitleaks (Secret Scanning)
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        continue-on-error: true
+
       - name: Run Trivy FS (SCA / Misconfigurations)
         uses: aquasecurity/trivy-action@master
         continue-on-error: true
@@ -8,4 +37,70 @@
           format: 'table'
           exit-code: '0'
           ignore-unfixed: true
+          severity: 'CRITICAL,HIGH'
+
+  build-and-push-backend:
+    needs: security-checks
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push Backend Docker image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./travelo_backend
+          push: ${{ github.event_name != 'pull_request' }}
+          tags: |
+            ghcr.io/mehdzii/travelo-backend:latest
+            ghcr.io/mehdzii/travelo-backend:${{ github.sha }}
+
+      - name: Run Trivy vulnerability scanner on Backend
+        uses: aquasecurity/trivy-action@master
+        with:
+          image-ref: ghcr.io/mehdzii/travelo-backend:latest
+          format: 'table'
+          exit-code: '0'
+          ignore-unfixed: true
+          vuln-type: 'os,library'
+          severity: 'CRITICAL,HIGH'
+
+  build-and-push-frontend:
+    needs: security-checks
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push Frontend Docker image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./travelo_frontend
+          push: ${{ github.event_name != 'pull_request' }}
+          tags: |
+            ghcr.io/mehdzii/travelo-frontend:latest
+            ghcr.io/mehdzii/travelo-frontend:${{ github.sha }}
+
+      - name: Run Trivy vulnerability scanner on Frontend
+        uses: aquasecurity/trivy-action@master
+        with:
+          image-ref: ghcr.io/mehdzii/travelo-frontend:latest
+          format: 'table'
+          exit-code: '0'
+          ignore-unfixed: true
+          vuln-type: 'os,library'
           severity: 'CRITICAL,HIGH'
