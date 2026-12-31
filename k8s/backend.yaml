@@ -36,9 +36,10 @@ metadata:
   name: backend
   namespace: travelo
 spec:
-  type: ClusterIP
+  type: NodePort
   selector:
     app: backend
   ports:
     - port: 8081
       targetPort: 8081
+      nodePort: 30081
