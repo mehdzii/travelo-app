@@ -39,6 +39,15 @@ jobs:
           ignore-unfixed: true
           severity: 'CRITICAL,HIGH'
 
+      - name: Run Semgrep (SAST)
+        uses: semgrep/semgrep-action@v1
+        continue-on-error: true
+        with:
+          config: >-
+            p/java
+            p/react
+            p/javascript
+
   build-and-push-backend:
     needs: security-checks
     runs-on: ubuntu-latest
