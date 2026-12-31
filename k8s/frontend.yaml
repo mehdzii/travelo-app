@@ -26,9 +26,10 @@ metadata:
   name: frontend
   namespace: travelo
 spec:
-  type: LoadBalancer
+  type: NodePort
   selector:
     app: frontend
   ports:
     - port: 3000
       targetPort: 80
+      nodePort: 30080
