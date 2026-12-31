@@ -12,7 +12,33 @@ permissions:
   security-events: write
 
 jobs:
+  security-checks:
+    name: DevSecOps (Secrets & SCA/SAST)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Run Gitleaks (Secret Scanning)
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        continue-on-error: true
+
+      - name: Run Trivy FS (SCA / Misconfigurations)
+        uses: aquasecurity/trivy-action@master
+        with:
+          scan-type: 'fs'
+          scan-ref: '.'
+          format: 'table'
+          exit-code: '0'
+          ignore-unfixed: true
+          severity: 'CRITICAL,HIGH'
+
   build-and-push-backend:
+    needs: security-checks
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
@@ -45,6 +71,7 @@ jobs:
           severity: 'CRITICAL,HIGH'
 
   build-and-push-frontend:
+    needs: security-checks
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
