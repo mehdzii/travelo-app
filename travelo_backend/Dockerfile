@@ -9,6 +9,8 @@ RUN mvn package -DskipTests
 # Stage 2: Run l'.jar b JRE khfif
 FROM eclipse-temurin:23-jre
 WORKDIR /app
-COPY --from=build /app/target/*.jar app.jar
+RUN groupadd --system spring && useradd --system --gid spring spring
+COPY --from=build --chown=spring:spring /app/target/*.jar app.jar
+USER spring
 EXPOSE 8081
 ENTRYPOINT ["java", "-jar", "app.jar"]
