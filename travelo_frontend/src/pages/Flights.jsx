@@ -68,7 +68,7 @@ const Flights = () => {
   const handleReserveButtonClick = async () => {
     try {
       const response = await fetch(
-        `\${process.env.REACT_APP_API_URL}/api/reservations/reserve`,
+        `${process.env.REACT_APP_API_URL}/api/reservations/reserve`,
         {
           method: "POST",
           headers: {
